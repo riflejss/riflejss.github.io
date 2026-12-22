@@ -47,7 +47,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         </p>
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
           <a
-            href="/"
+            href="/Docs/"
             style={{
               background: '#2f5d3a',
               color: '#fff',
