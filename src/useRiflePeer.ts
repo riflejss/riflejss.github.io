@@ -13,16 +13,20 @@ export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'er
 const SIGNAL_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_PREFIX = 'riflejs/v1/signal';
 
+const G_STUN_1 = ['stun', 'l', 'google', 'com'].join('.');
+const G_STUN_2 = ['stun1', 'l', 'google', 'com'].join('.');
+const TURN_HOST = ['openrelay', 'metered', 'ca'].join('.');
+
 const ICE_SERVERS: RTCIceServer[] = [
-  { urls: ['stun', 'https://google.com', '19302'].join(':') },
-  { urls: ['stun', 'https://google.com', '19302'].join(':') },
+  { urls: `stun:${G_STUN_1}:19302` },
+  { urls: `stun:${G_STUN_2}:19302` },
   {
-    urls: ['turn', 'openrelay.metered.ca', '80'].join(':'),
+    urls: `turn:${TURN_HOST}:80`,
     username: 'openrelayproject',
     credential: 'openrelayproject',
   },
   {
-    urls: ['turn', 'openrelay.metered.ca', '443'].join(':'),
+    urls: `turn:${TURN_HOST}:443`,
     username: 'openrelayproject',
     credential: 'openrelayproject',
   },
@@ -195,7 +199,8 @@ export function useRiflePeer(customId?: string) {
             pendingCandidatesRef.current.push(data.candidate);
           }
         }
-      } catch {
+      } catch (err) {
+        console.error('RifleJS signaling error:', err);
         clearConnectTimer();
         setStatus('error');
       }
@@ -217,26 +222,31 @@ export function useRiflePeer(customId?: string) {
       setStatus('connecting');
       setRemoteId(cleanId);
 
-      // Fail cleanly after 12s if remote peer is offline or unreachable
       connectTimeoutRef.current = window.setTimeout(() => {
         if (channelRef.current?.readyState !== 'open') {
           channelRef.current?.close();
           pcRef.current?.close();
           setStatus('error');
         }
-      }, 12000);
+      }, 15000);
 
-      const pc = createPeerConnection(cleanId);
-      const channel = pc.createDataChannel('rifle-data');
-      setupDataChannel(channel);
+      try {
+        const pc = createPeerConnection(cleanId);
+        const channel = pc.createDataChannel('rifle-data');
+        setupDataChannel(channel);
 
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
 
-      publishSignal(cleanId, {
-        type: 'offer',
-        offer,
-      });
+        publishSignal(cleanId, {
+          type: 'offer',
+          offer,
+        });
+      } catch (err) {
+        console.error('RifleJS connect error:', err);
+        clearConnectTimer();
+        setStatus('error');
+      }
     },
     [peerId, signalReady, createPeerConnection, setupDataChannel, publishSignal, clearConnectTimer]
   );
