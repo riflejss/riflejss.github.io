@@ -9,8 +9,7 @@ export interface RifleMessage {
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
-const DEFAULT_STUN = ['stun', 'stun:stun.l.google.com:19302
-', '19302'].join(':');
+const DEFAULT_STUN = ['stun', 'https://google.com', '19302'].join(':');
 
 export function useRiflePeer(customId?: string) {
   const [peerId] = useState<string>(
