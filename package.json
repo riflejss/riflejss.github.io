@@ -1,7 +1,7 @@
 {
   "name": "riflejs",
-  "version": "0.1.0",
-  "description": "Lightweight PeerJS-style WebRTC React component and hook in TypeScript",
+  "version": "0.2.0",
+  "description": "Lightweight WebRTC React component and hook in TypeScript",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "license": "MIT",
@@ -9,6 +9,9 @@
     "dev": "vite",
     "build:lib": "tsc",
     "build:pages": "vite build"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.1"
   },
   "peerDependencies": {
     "react": ">=18.0.0",
