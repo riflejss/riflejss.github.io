@@ -4,7 +4,7 @@ A lightweight, PeerJS-style **WebRTC peer-to-peer React component and hook** wri
 
 Connect two browsers directly over an encrypted `RTCDataChannel`—across tabs, across cities, or across borders—with **zero backend servers to host**.
 
-- **LSite:** [https://riflejss.github.io](https://riflejss.github.io)
+- **Site:** [https://riflejss.github.io](https://riflejss.github.io)
 - **Full Documentation (TSX & JSX):** [https://riflejss.github.io/Docs](https://riflejss.github.io/Docs)
 - **Example App (RifleDM):** [https://riflejss.github.io/RifleDM](https://riflejss.github.io/RifleDM)
 
@@ -16,6 +16,12 @@ Connect two browsers directly over an encrypted `RTCDataChannel`—across tabs, 
 - **Headless React Hook (`useRiflePeer`):** Build your own custom P2P chat, game lobby, or collaborative tool while RifleJS manages the WebRTC lifecycle.
 - **Zero-Backend Global Signaling:** Uses secure WebSockets (`wss://`) for the initial WebRTC handshake and STUN/TURN servers for NAT traversal—once paired, messages travel directly peer-to-peer.
 - **TypeScript & JavaScript Ready:** Full `.d.ts` type definitions included out of the box.
+
+---
+
+## Why "RifleJS"?
+
+Traditional chat apps bounce your messages off central servers and databases. **RifleJS** uses WebRTC with STUN/TURN traversal to **shoot encrypted data packets directly through routers and firewalls** straight to the other peer—fast, direct, and serverless.
 
 ---
 
