@@ -10,10 +10,23 @@ export interface RifleMessage {
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
-const STUN_HOST = ['stun', 'l', 'google', 'com'].join('.');
-const DEFAULT_STUN = `stun:${STUN_HOST}:19302`;
 const SIGNAL_BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const TOPIC_PREFIX = 'riflejs/v1/signal';
+
+const ICE_SERVERS: RTCIceServer[] = [
+  { urls: ['stun', 'https://google.com', '19302'].join(':') },
+  { urls: ['stun', 'https://google.com', '19302'].join(':') },
+  {
+    urls: ['turn', 'openrelay.metered.ca', '80'].join(':'),
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
+  {
+    urls: ['turn', 'openrelay.metered.ca', '443'].join(':'),
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
+];
 
 export function useRiflePeer(customId?: string) {
   const [peerId] = useState<string>(
@@ -28,13 +41,22 @@ export function useRiflePeer(customId?: string) {
   const channelRef = useRef<RTCDataChannel | null>(null);
   const clientRef = useRef<MqttClient | null>(null);
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+  const connectTimeoutRef = useRef<number | null>(null);
+
+  const clearConnectTimer = useCallback(() => {
+    if (connectTimeoutRef.current !== null) {
+      window.clearTimeout(connectTimeoutRef.current);
+      connectTimeoutRef.current = null;
+    }
+  }, []);
 
   const publishSignal = useCallback(
     (targetId: string, payload: Record<string, unknown>) => {
       if (!clientRef.current?.connected) return;
       clientRef.current.publish(
         `${TOPIC_PREFIX}/${targetId}`,
-        JSON.stringify({ ...payload, from: peerId })
+        JSON.stringify({ ...payload, from: peerId }),
+        { qos: 1 }
       );
     },
     [peerId]
@@ -49,42 +71,49 @@ export function useRiflePeer(customId?: string) {
     }
   }, []);
 
-  const setupDataChannel = useCallback((channel: RTCDataChannel) => {
-    channelRef.current = channel;
+  const setupDataChannel = useCallback(
+    (channel: RTCDataChannel) => {
+      channelRef.current = channel;
 
-    channel.onopen = () => setStatus('connected');
-    channel.onclose = () => setStatus('disconnected');
-    channel.onerror = () => setStatus('error');
+      channel.onopen = () => {
+        clearConnectTimer();
+        setStatus('connected');
+      };
+      channel.onclose = () => {
+        clearConnectTimer();
+        setStatus('disconnected');
+      };
+      channel.onerror = () => {
+        clearConnectTimer();
+        setStatus('error');
+      };
 
-    channel.onmessage = (event) => {
-      try {
-        const parsed: RifleMessage = JSON.parse(event.data);
-        setMessages((prev) => [...prev, parsed]);
-      } catch {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: crypto.randomUUID(),
-            sender: 'peer',
-            text: String(event.data),
-            timestamp: Date.now(),
-          },
-        ]);
-      }
-    };
-  }, []);
+      channel.onmessage = (event) => {
+        try {
+          const parsed: RifleMessage = JSON.parse(event.data);
+          setMessages((prev) => [...prev, parsed]);
+        } catch {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: crypto.randomUUID(),
+              sender: 'peer',
+              text: String(event.data),
+              timestamp: Date.now(),
+            },
+          ]);
+        }
+      };
+    },
+    [clearConnectTimer]
+  );
 
   const createPeerConnection = useCallback(
     (targetId: string) => {
       pcRef.current?.close();
       pendingCandidatesRef.current = [];
 
-      const pc = new RTCPeerConnection({
-        iceServers: [
-          { urls: DEFAULT_STUN },
-          { urls: 'stun:https://google.com' },
-        ],
-      });
+      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
 
       pc.onicecandidate = (event) => {
         if (event.candidate) {
@@ -96,9 +125,16 @@ export function useRiflePeer(customId?: string) {
       };
 
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'connected') setStatus('connected');
-        if (pc.connectionState === 'failed') setStatus('error');
+        if (pc.connectionState === 'connected') {
+          clearConnectTimer();
+          setStatus('connected');
+        }
+        if (pc.connectionState === 'failed') {
+          clearConnectTimer();
+          setStatus('error');
+        }
         if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed') {
+          clearConnectTimer();
           setStatus('disconnected');
         }
       };
@@ -110,19 +146,19 @@ export function useRiflePeer(customId?: string) {
       pcRef.current = pc;
       return pc;
     },
-    [publishSignal, setupDataChannel]
+    [publishSignal, setupDataChannel, clearConnectTimer]
   );
 
   useEffect(() => {
     const client = mqtt.connect(SIGNAL_BROKER, {
       clientId: `${peerId}-${Math.random().toString(36).substring(2, 6)}`,
       clean: true,
-      reconnectPeriod: 3000,
+      reconnectPeriod: 2000,
     });
     clientRef.current = client;
 
     client.on('connect', () => {
-      client.subscribe(`${TOPIC_PREFIX}/${peerId}`, (err) => {
+      client.subscribe(`${TOPIC_PREFIX}/${peerId}`, { qos: 1 }, (err) => {
         if (!err) setSignalReady(true);
       });
     });
@@ -160,23 +196,35 @@ export function useRiflePeer(customId?: string) {
           }
         }
       } catch {
+        clearConnectTimer();
         setStatus('error');
       }
     });
 
     return () => {
+      clearConnectTimer();
       client.end(true);
       channelRef.current?.close();
       pcRef.current?.close();
     };
-  }, [peerId, createPeerConnection, flushCandidates, publishSignal]);
+  }, [peerId, createPeerConnection, flushCandidates, publishSignal, clearConnectTimer]);
 
   const connect = useCallback(
     async (targetId: string) => {
       const cleanId = targetId.trim();
       if (!cleanId || cleanId === peerId || !signalReady) return;
+      clearConnectTimer();
       setStatus('connecting');
       setRemoteId(cleanId);
+
+      // Fail cleanly after 12s if remote peer is offline or unreachable
+      connectTimeoutRef.current = window.setTimeout(() => {
+        if (channelRef.current?.readyState !== 'open') {
+          channelRef.current?.close();
+          pcRef.current?.close();
+          setStatus('error');
+        }
+      }, 12000);
 
       const pc = createPeerConnection(cleanId);
       const channel = pc.createDataChannel('rifle-data');
@@ -190,7 +238,7 @@ export function useRiflePeer(customId?: string) {
         offer,
       });
     },
-    [peerId, signalReady, createPeerConnection, setupDataChannel, publishSignal]
+    [peerId, signalReady, createPeerConnection, setupDataChannel, publishSignal, clearConnectTimer]
   );
 
   const sendMessage = useCallback(
@@ -209,11 +257,12 @@ export function useRiflePeer(customId?: string) {
   );
 
   const disconnect = useCallback(() => {
+    clearConnectTimer();
     channelRef.current?.close();
     pcRef.current?.close();
     setStatus('disconnected');
     setRemoteId('');
-  }, []);
+  }, [clearConnectTimer]);
 
   return {
     peerId,
