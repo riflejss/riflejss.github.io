@@ -1,7 +1,7 @@
 {
   "name": "riflejs",
   "version": "0.2.0",
-  "description": "Lightweight PeerJS-style WebRTC React component and hook in TypeScript",
+  "description": "Lightweight WebRTC React component and hook in TypeScript",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
