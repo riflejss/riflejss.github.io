@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>404 — Packet Missed Its Peer | RifleJS</title>
+    <link
+      href="https://googleapis.com"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        color: #1e2d22;
+        background:
+          radial-gradient(circle at 18% 20%, #e4efd9 0%, transparent 45%),
+          radial-gradient(circle at 82% 80%, #fdf2d4 0%, transparent 45%),
+          #f4f7f1;
+      }
+
+      .card {
+        max-width: 520px;
+        width: 100%;
+        background: linear-gradient(180deg, #ffffff 0%, #fcfdf9 100%);
+        border: 1px solid #d5e0cc;
+        border-radius: 24px;
+        padding: 2.25rem 2rem;
+        text-align: center;
+        box-shadow:
+          0 16px 36px -12px rgba(47, 93, 58, 0.16),
+          0 4px 10px rgba(47, 93, 58, 0.05);
+      }
+
+      .badge {
+        display: inline-block;
+        background: #fce4df;
+        color: #c84b31;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 1rem;
+      }
+
+      h1 {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 2.1rem;
+        color: #2f5d3a;
+        margin: 0 0 0.6rem;
+      }
+
+      p {
+        color: #556b59;
+        font-size: 15px;
+        line-height: 1.6;
+        margin: 0 auto 1.5rem;
+        max-width: 400px;
+      }
+
+      .illustration {
+        width: 100%;
+        max-width: 360px;
+        margin: 0 auto 1.5rem;
+        display: block;
+      }
+
+      @keyframes shootPacket {
+        0% {
+          transform: translateX(0px);
+          opacity: 1;
+        }
+        75% {
+          transform: translateX(135px);
+          opacity: 1;
+        }
+        100% {
+          transform: translateX(165px);
+          opacity: 0;
+        }
+      }
+
+      .packet-bolt {
+        animation: shootPacket 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        padding: 10px 18px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+
+      .btn-primary {
+        background: #2f5d3a;
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background: #23472c;
+      }
+
+      .btn-soft {
+        background: #eef3e8;
+        color: #2f5d3a;
+        border: 1px solid #d5e0cc;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <span class="badge">Error 404 • Peer Unreachable</span>
+
+      <!-- Stylized Meadow Signal-Rail & Packet Illustration -->
+      <svg
+        class="illustration"
+        viewBox="0 0 360 110"
+        fill="none"
+        xmlns="http://w3.org"
+        role="img"
+        aria-label="A stylized packet launcher shooting a golden data bolt toward a missed target ring"
+      >
+        <!-- Meadow Ground Line -->
+        <line x1="20" y1="92" x2="340" y2="92" stroke="#d5e0cc" stroke-width="2" stroke-linecap="round" />
+
+        <!-- Stylized Geometric Signal-Rifle / Packet Launcher -->
+        <rect x="28" y="46" width="84" height="14" rx="7" fill="#2f5d3a" />
+        <rect x="104" y="49" width="28" height="8" rx="4" fill="#497954" />
+        <path d="M36 60L28 78H44L52 60H36Z" fill="#23472c" />
+        <rect x="56" y="38" width="24" height="6" rx="3" fill="#e9b949" />
+        <circle cx="48" cy="53" r="3.5" fill="#dcf3e2" />
+
+        <!-- Dashed Trajectory -->
+        <line
+          x1="142"
+          y1="53"
+          x2="295"
+          y2="53"
+          stroke="#b8cbb0"
+          stroke-width="2"
+          stroke-dasharray="5 6"
+        />
+
+        <!-- Animated Golden Data Packet Bolt -->
+        <g class="packet-bolt">
+          <rect x="138" y="47" width="22" height="12" rx="6" fill="#e9b949" />
+          <circle cx="154" cy="53" r="3" fill="#ffffff" />
+        </g>
+
+        <!-- Empty Missed Peer Target Ring -->
+        <circle cx="312" cy="53" r="18" stroke="#c84b31" stroke-width="2.5" stroke-dasharray="4 4" />
+        <path d="M306 47L318 59M318 47L306 59" stroke="#c84b31" stroke-width="2.5" stroke-linecap="round" />
+      </svg>
+
+      <h1>Packet Missed Its Target</h1>
+      <p>
+        We shot a WebRTC packet straight across the meadow, but there&apos;s no peer listening at
+        this URL.
+      </p>
+
+      <div class="actions">
+        <a href="/" class="btn btn-primary">Back to RifleJS Home</a>
+        <a href="/Docs/" class="btn btn-soft">Read the Docs</a>
+      </div>
+    </main>
+  </body>
+</html>
