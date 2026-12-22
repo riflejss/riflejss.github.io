@@ -7,20 +7,75 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <main
       style={{
         minHeight: '100vh',
-        background: '#f6f8fa',
-        padding: '2rem 1rem',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        background:
+          'radial-gradient(circle at 15% 15%, #e5f0dc 0%, transparent 45%), radial-gradient(circle at 85% 80%, #fdf3d7 0%, transparent 45%), #f4f7f1',
+        padding: '3rem 1.25rem',
+        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+        color: '#1e2d22',
       }}
     >
-      <div style={{ maxWidth: '940px', margin: '0 auto 1.5rem', textAlign: 'center' }}>
-        <h1 style={{ margin: '0 0 0.5rem' }}>RifleJS</h1>
-        <p style={{ margin: 0, color: '#57606a' }}>
-          Open-source React + TypeScript WebRTC component on{' '}
-          <a href="https://github.com/riflejss/riflejss.github.io" target="_blank" rel="noreferrer">
-            GitHub
-          </a>
-          . Copy Peer A&apos;s ID into Peer B (or open another browser tab) to connect.
+      <div style={{ maxWidth: '940px', margin: '0 auto 2rem', textAlign: 'center' }}>
+        <span
+          style={{
+            display: 'inline-block',
+            background: '#dcf3e2',
+            color: '#2f5d3a',
+            fontWeight: 700,
+            fontSize: '12px',
+            padding: '4px 12px',
+            borderRadius: '999px',
+            marginBottom: '0.75rem',
+            letterSpacing: '0.04em',
+            textTransform: 'uppercase',
+          }}
+        >
+          WebRTC Peer-to-Peer for React
+        </span>
+        <h1
+          style={{
+            fontFamily: "'Fraunces', Georgia, serif",
+            fontSize: '2.5rem',
+            margin: '0 0 0.5rem',
+            color: '#2f5d3a',
+          }}
+        >
+          RifleJS
+        </h1>
+        <p style={{ margin: '0 auto 1rem', maxWidth: '580px', color: '#556b59', lineHeight: 1.6 }}>
+          Zero-backend WebRTC data channels wrapped in a drop-in React component &amp; hook. Open
+          two tabs, copy the Peer ID from one into the other, and start messaging.
         </p>
+        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+          <a
+            href="/"
+            style={{
+              background: '#2f5d3a',
+              color: '#fff',
+              padding: '8px 18px',
+              borderRadius: '999px',
+              textDecoration: 'none',
+              fontWeight: 600,
+              fontSize: '14px',
+            }}
+          >
+            Read TSX / JSX Docs →
+          </a>
+          <a
+            href="https://github.com/riflejss/"
+            style={{
+              background: '#ffffff',
+              color: '#2f5d3a',
+              border: '1px solid #d5e0cc',
+              padding: '8px 18px',
+              borderRadius: '999px',
+              textDecoration: 'none',
+              fontWeight: 600,
+              fontSize: '14px',
+            }}
+          >
+            GitHub (@riflejss)
+          </a>
+        </div>
       </div>
 
       <div
@@ -31,8 +86,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           justifyContent: 'center',
         }}
       >
-        <RiflePeer title="Peer A" />
-        <RiflePeer title="Peer B" />
+        <RiflePeer title="Meadow Node" />
       </div>
     </main>
   </React.StrictMode>
