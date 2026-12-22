@@ -1,13 +1,24 @@
 {
   "name": "riflejs",
   "version": "0.2.0",
-  "description": "Lightweight WebRTC React component and hook in TypeScript",
+  "description": "Lightweight PeerJS-style WebRTC React component and hook in TypeScript",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/RiflePeer.css"
+  },
+  "files": [
+    "dist"
+  ],
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build:lib": "tsc",
+    "prepare": "tsc && cp src/RiflePeer.css dist/RiflePeer.css",
+    "build:lib": "tsc && cp src/RiflePeer.css dist/RiflePeer.css",
     "build:pages": "vite build"
   },
   "dependencies": {
