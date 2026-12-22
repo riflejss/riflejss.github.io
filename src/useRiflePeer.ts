@@ -49,7 +49,8 @@ export function useRiflePeer(customId?: string) {
   const createPeerConnection = useCallback(
     (targetId: string) => {
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:https://google.com' }],
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302
+' }],
       });
 
       pc.onicecandidate = (event) => {
