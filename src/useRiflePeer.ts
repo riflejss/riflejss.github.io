@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import mqtt, { MqttClient } from 'mqtt';
 
 export interface RifleMessage {
   id: string;
@@ -11,6 +12,8 @@ export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'er
 
 const STUN_HOST = ['stun', 'l', 'google', 'com'].join('.');
 const DEFAULT_STUN = `stun:${STUN_HOST}:19302`;
+const SIGNAL_BROKER = 'wss://broker.emqx.io:8084/mqtt';
+const TOPIC_PREFIX = 'riflejs/v1/signal';
 
 export function useRiflePeer(customId?: string) {
   const [peerId] = useState<string>(
@@ -18,12 +21,24 @@ export function useRiflePeer(customId?: string) {
   );
   const [remoteId, setRemoteId] = useState<string>('');
   const [status, setStatus] = useState<ConnectionStatus>('disconnected');
+  const [signalReady, setSignalReady] = useState<boolean>(false);
   const [messages, setMessages] = useState<RifleMessage[]>([]);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const channelRef = useRef<RTCDataChannel | null>(null);
-  const signalRef = useRef<BroadcastChannel | null>(null);
+  const clientRef = useRef<MqttClient | null>(null);
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
+
+  const publishSignal = useCallback(
+    (targetId: string, payload: Record<string, unknown>) => {
+      if (!clientRef.current?.connected) return;
+      clientRef.current.publish(
+        `${TOPIC_PREFIX}/${targetId}`,
+        JSON.stringify({ ...payload, from: peerId })
+      );
+    },
+    [peerId]
+  );
 
   const flushCandidates = useCallback(async (pc: RTCPeerConnection) => {
     while (pendingCandidatesRef.current.length > 0) {
@@ -65,15 +80,16 @@ export function useRiflePeer(customId?: string) {
       pendingCandidatesRef.current = [];
 
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: DEFAULT_STUN }],
+        iceServers: [
+          { urls: DEFAULT_STUN },
+          { urls: 'stun:https://google.com' },
+        ],
       });
 
       pc.onicecandidate = (event) => {
-        if (event.candidate && signalRef.current) {
-          signalRef.current.postMessage({
+        if (event.candidate) {
+          publishSignal(targetId, {
             type: 'ice-candidate',
-            from: peerId,
-            to: targetId,
             candidate: event.candidate.toJSON(),
           });
         }
@@ -94,18 +110,30 @@ export function useRiflePeer(customId?: string) {
       pcRef.current = pc;
       return pc;
     },
-    [peerId, setupDataChannel]
+    [publishSignal, setupDataChannel]
   );
 
   useEffect(() => {
-    const signal = new BroadcastChannel('riflejs-signaling');
-    signalRef.current = signal;
+    const client = mqtt.connect(SIGNAL_BROKER, {
+      clientId: `${peerId}-${Math.random().toString(36).substring(2, 6)}`,
+      clean: true,
+      reconnectPeriod: 3000,
+    });
+    clientRef.current = client;
 
-    signal.onmessage = async (event) => {
-      const data = event.data;
-      if (data.to !== peerId) return;
+    client.on('connect', () => {
+      client.subscribe(`${TOPIC_PREFIX}/${peerId}`, (err) => {
+        if (!err) setSignalReady(true);
+      });
+    });
 
+    client.on('close', () => setSignalReady(false));
+
+    client.on('message', async (_topic, rawPayload) => {
       try {
+        const data = JSON.parse(rawPayload.toString());
+        if (!data.from || data.from === peerId) return;
+
         if (data.type === 'offer') {
           setStatus('connecting');
           setRemoteId(data.from);
@@ -116,10 +144,8 @@ export function useRiflePeer(customId?: string) {
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
 
-          signal.postMessage({
+          publishSignal(data.from, {
             type: 'answer',
-            from: peerId,
-            to: data.from,
             answer,
           });
         } else if (data.type === 'answer' && pcRef.current) {
@@ -136,19 +162,19 @@ export function useRiflePeer(customId?: string) {
       } catch {
         setStatus('error');
       }
-    };
+    });
 
     return () => {
-      signal.close();
+      client.end(true);
       channelRef.current?.close();
       pcRef.current?.close();
     };
-  }, [peerId, createPeerConnection, flushCandidates]);
+  }, [peerId, createPeerConnection, flushCandidates, publishSignal]);
 
   const connect = useCallback(
     async (targetId: string) => {
       const cleanId = targetId.trim();
-      if (!cleanId || cleanId === peerId) return;
+      if (!cleanId || cleanId === peerId || !signalReady) return;
       setStatus('connecting');
       setRemoteId(cleanId);
 
@@ -159,14 +185,12 @@ export function useRiflePeer(customId?: string) {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
-      signalRef.current?.postMessage({
+      publishSignal(cleanId, {
         type: 'offer',
-        from: peerId,
-        to: cleanId,
         offer,
       });
     },
-    [peerId, createPeerConnection, setupDataChannel]
+    [peerId, signalReady, createPeerConnection, setupDataChannel, publishSignal]
   );
 
   const sendMessage = useCallback(
@@ -195,6 +219,7 @@ export function useRiflePeer(customId?: string) {
     peerId,
     remoteId,
     status,
+    signalReady,
     messages,
     connect,
     sendMessage,
