@@ -9,6 +9,9 @@ export interface RifleMessage {
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
+const DEFAULT_STUN = ['stun', 'stun:stun.l.google.com:19302
+', '19302'].join(':');
+
 export function useRiflePeer(customId?: string) {
   const [peerId] = useState<string>(
     () => customId || `rifle-${Math.random().toString(36).substring(2, 8)}`
@@ -49,8 +52,7 @@ export function useRiflePeer(customId?: string) {
   const createPeerConnection = useCallback(
     (targetId: string) => {
       const pc = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302
-' }],
+        iceServers: [{ urls: DEFAULT_STUN }],
       });
 
       pc.onicecandidate = (event) => {
