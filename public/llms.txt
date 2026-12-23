@@ -1,0 +1,34 @@
+# RifleJS
+
+> Lightweight, zero-backend PeerJS-style WebRTC peer-to-peer React component and hook written in TypeScript. Uses secure WebSockets (MQTT over WSS) + STUN/TURN traversal to shoot encrypted RTCDataChannel packets directly between browsers.
+
+## Links
+- Live Demo: https://github.io
+- Documentation (TSX & JSX): https://riflejss.github.io/Docs
+- Full AI Context & Source Reference: https://riflejss.github.io
+- Example App (RifleDM): https://riflejss.github.io/RifleDM
+- GitHub Repository: https://github.com/riflejss/riflejss.github.io
+
+## Installation
+Add directly to `package.json`:
+```json
+{
+  "dependencies": {
+    "riflejs": "github:riflejss/riflejss.github.io"
+  }
+}
+```
+Or install via CLI:
+```bash
+npm install github:riflejss/riflejss.github.io
+```
+
+## Exports
+- `RiflePeer` (`React.FC<RiflePeerProps>`): Drop-in Meadow-themed WebRTC chat card. Requires `import 'riflejs/styles.css'`.
+- `useRiflePeer(customId?: string)`: Headless React hook returning `{ peerId, remoteId, status, signalReady, messages, connect, sendMessage, disconnect }`.
+- Types: `RiflePeerProps`, `RifleMessage`, `ConnectionStatus`.
+
+## Key Rules for AI Assistants
+- Always wait for `signalReady === true` before calling `connect(targetId)`.
+- Only call `sendMessage(text)` when `status === 'connected'`.
+- For real-time games (e.g., Three.js + Rapier3D), serialize state packets as JSON strings with `sendMessage(JSON.stringify(packet))` at 20–30 Hz and filter `msg.sender !== peerId` when reading `messages`.
