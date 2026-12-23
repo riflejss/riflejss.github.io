@@ -1,0 +1,109 @@
+# RifleJS — Complete AI Reference
+
+## Overview
+RifleJS (`riflejs`) is an open-source React + TypeScript library for serverless WebRTC peer-to-peer data communication. It handles MQTT-over-WSS signaling (`wss://broker.emqx.io:8084/mqtt`), STUN/TURN ICE candidate queuing, and `RTCDataChannel` messaging automatically.
+
+## Package Setup
+In `package.json`:
+```json
+{
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "riflejs": "github:riflejss/riflejss.github.io"
+  }
+}
+```
+
+## TypeScript Definitions
+```ts
+export interface RifleMessage {
+  id: string;
+  sender: string;
+  text: string;
+  timestamp: number;
+}
+
+export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
+
+export interface RiflePeerProps {
+  customId?: string;
+  title?: string;
+}
+
+export declare function useRiflePeer(customId?: string): {
+  peerId: string;
+  remoteId: string;
+  status: ConnectionStatus;
+  signalReady: boolean;
+  messages: RifleMessage[];
+  connect: (targetId: string) => Promise<void>;
+  sendMessage: (text: string) => void;
+  disconnect: () => void;
+};
+
+export declare const RiflePeer: React.FC<RiflePeerProps>;
+```
+
+## Pattern 1: Drop-In Component (TSX / JSX)
+```tsx
+import { RiflePeer } from 'riflejs';
+import 'riflejs/styles.css';
+
+export default function App() {
+  return <RiflePeer title="P2P Node" customId="optional-fixed-id" />;
+}
+```
+
+## Pattern 2: Custom UI & 1-Click Invite Links (`?peer=`)
+```tsx
+import { useEffect, useState } from 'react';
+import { useRiflePeer } from 'riflejs';
+
+export function CustomPeerApp() {
+  const { peerId, remoteId, status, signalReady, messages, connect, sendMessage, disconnect } =
+    useRiflePeer();
+  const [targetId, setTargetId] = useState('');
+  const [draft, setDraft] = useState('');
+
+  useEffect(() => {
+    const invited = new URLSearchParams(window.location.search).get('peer');
+    if (invited) setTargetId(invited);
+  }, []);
+
+  return (
+    <div>
+      <p>ID: {peerId} | Status: {status}</p>
+      {status !== 'connected' ? (
+        <>
+          <input value={targetId} onChange={(e) => setTargetId(e.target.value)} />
+          <button onClick={() => connect(targetId)} disabled={!signalReady || !targetId.trim()}>
+            {signalReady ? 'Connect' : 'Warming up...'}
+          </button>
+        </>
+      ) : (
+        <button onClick={disconnect}>Disconnect from {remoteId}</button>
+      )}
+      <ul>
+        {messages.map((m) => (
+          <li key={m.id}>{m.sender === peerId ? 'Me' : m.sender}: {m.text}</li>
+        ))}
+      </ul>
+      <input
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        disabled={status !== 'connected'}
+      />
+      <button
+        onClick={() => {
+          sendMessage(draft);
+          setDraft('');
+        }}
+        disabled={status !== 'connected' || !draft.trim()}
+      >
+        Send
+      </button>
+    </div>
+  );
+}
+```
